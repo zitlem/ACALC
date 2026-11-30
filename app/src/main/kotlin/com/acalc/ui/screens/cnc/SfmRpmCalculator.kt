@@ -34,6 +34,19 @@ fun SfmRpmCalculator(modifier: Modifier = Modifier) {
     var solved by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    // A computed value is stale once either input changes; blank it so Solve works again.
+    fun onEdited(field: String) {
+        if (solved != field) {
+            when (solved) {
+                "sfm" -> sfm = ""
+                "rpm" -> rpm = ""
+                "dia" -> dia = ""
+            }
+        }
+        solved = null
+        error = null
+    }
+
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -67,7 +80,7 @@ fun SfmRpmCalculator(modifier: Modifier = Modifier) {
 
         OutlinedTextField(
             value = sfm,
-            onValueChange = { sfm = it; solved = null; error = null },
+            onValueChange = { sfm = it; onEdited("sfm") },
             label = { Text(sfmLabel) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -79,7 +92,7 @@ fun SfmRpmCalculator(modifier: Modifier = Modifier) {
 
         OutlinedTextField(
             value = rpm,
-            onValueChange = { rpm = it; solved = null; error = null },
+            onValueChange = { rpm = it; onEdited("rpm") },
             label = { Text("RPM") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -91,7 +104,7 @@ fun SfmRpmCalculator(modifier: Modifier = Modifier) {
 
         OutlinedTextField(
             value = dia,
-            onValueChange = { dia = it; solved = null; error = null },
+            onValueChange = { dia = it; onEdited("dia") },
             label = { Text(diaLabel) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

@@ -31,36 +31,40 @@ class ExpressionEvaluator {
 
         // term = power (('*' | '/') power)*
         private fun parseTerm(): Double {
-            var result = parsePower()
+            var result = parseUnary()
             while (pos < input.length && (input[pos] == '*' || input[pos] == '/')) {
                 val op = input[pos++]
-                val right = parsePower()
+                val right = parseUnary()
                 if (op == '/' && right == 0.0) throw ArithmeticException("Division by zero")
                 result = if (op == '*') result * right else result / right
             }
             return result
         }
 
-        // power = factor ('^' factor)?  right-associative via recursion
+        // unary = '-' unary | power      so that -2^2 is -(2^2)
+        private fun parseUnary(): Double {
+            if (pos < input.length && input[pos] == '-') {
+                pos++
+                return -parseUnary()
+            }
+            return parsePower()
+        }
+
+        // power = factor ('^' unary)?    right-associative via recursion
         private fun parsePower(): Double {
             val base = parseFactor()
             return if (pos < input.length && input[pos] == '^') {
                 pos++
-                Math.pow(base, parseFactor())
+                Math.pow(base, parseUnary())
             } else base
         }
 
-        // factor = '-' factor | '√' factor | constant | function'('expr')' | '('expr')' | NUMBER
+        // factor = '√' factor | constant | function'('expr')' | '('expr')' | NUMBER
         private fun parseFactor(): Double {
-            // Unary minus
-            if (pos < input.length && input[pos] == '-') {
-                pos++
-                return -parseFactor()
-            }
             // Square root prefix
             if (pos < input.length && input[pos] == '√') {
                 pos++
-                val operand = parseFactor()
+                val operand = if (pos < input.length && input[pos] == '-') parseUnary() else parseFactor()
                 if (operand < 0) throw ArithmeticException("√ of negative number")
                 return Math.sqrt(operand)
             }

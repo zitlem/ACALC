@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 
 private data class KeyRow(val w: Double, val h: Double, val ds: Double, val dh: Double)
 
-// ASME B17.1 — shaft_max (inch, exclusive upper bound) → dimensions (inch)
+// ASME B17.1 — shaft_max (inch, inclusive: "over X to Y incl.") → dimensions (inch)
 private val ASME_INCH = listOf(
     0.4375 to KeyRow(3.0 / 32.0, 3.0 / 32.0, 3.0 / 64.0, 3.0 / 64.0),
     0.5625 to KeyRow(1.0 / 8.0,  1.0 / 8.0,  1.0 / 16.0, 1.0 / 16.0),
@@ -45,7 +45,7 @@ private val ASME_INCH = listOf(
     6.500  to KeyRow(1.50,        1.50,        3.0 / 4.0,  3.0 / 4.0),
 )
 
-// ISO 773 — shaft_max (mm, exclusive upper bound) → dimensions (mm)
+// ISO 773 — shaft_max (mm, inclusive: "over X up to Y") → dimensions (mm)
 private val ISO_METRIC = listOf(
     8.0   to KeyRow(2.0,  2.0,  1.2, 1.0),
     10.0  to KeyRow(3.0,  3.0,  1.8, 1.4),
@@ -68,11 +68,11 @@ private val ISO_METRIC = listOf(
 
 private fun lookupInch(shaftIn: Double): KeyRow? =
     if (shaftIn <= 0.0) null
-    else ASME_INCH.firstOrNull { (maxEx, _) -> shaftIn < maxEx }?.second
+    else ASME_INCH.firstOrNull { (maxIn, _) -> shaftIn <= maxIn }?.second
 
 private fun lookupMetric(shaftMm: Double): KeyRow? =
     if (shaftMm <= 6.0) null
-    else ISO_METRIC.firstOrNull { (maxEx, _) -> shaftMm < maxEx }?.second
+    else ISO_METRIC.firstOrNull { (maxIn, _) -> shaftMm <= maxIn }?.second
 
 // ─── Composable ───────────────────────────────────────────────────────────────
 

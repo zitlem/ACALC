@@ -141,6 +141,12 @@ class CalculatorViewModel(
     }
 
     fun onDecimal() {
+        // Like a digit, a decimal point typed over a shown result starts a new number.
+        if (resultShown) {
+            expression = ""
+            cursorPos = 0
+            resultShown = false
+        }
         val tokenAtCursor = currentTokenAt(cursorPos)
         if (tokenAtCursor.contains(".")) return
         val insertion: String
@@ -158,9 +164,7 @@ class CalculatorViewModel(
     }
 
     fun onClear() {
-        if (expression.isNotEmpty() && !resultShown) {
-            tryComputeFormatted()?.let { saveHistory(expression, it) }
-        }
+        savePending()
         expression = ""
         cursorPos = 0
         resultShown = false
@@ -228,7 +232,10 @@ class CalculatorViewModel(
         }
         val open = expression.count { it == '(' }
         val close = expression.count { it == ')' }
-        val toAdd = if (open > close) ")" else "("
+        val charBefore = if (cursorPos > 0) expression[cursorPos - 1] else null
+        // Only close when there is something to close over; after "(" or an operator, nest.
+        val canClose = open > close && charBefore != null && charBefore !in "(+-×÷^√"
+        val toAdd = if (canClose) ")" else "("
         expression = expression.insert(cursorPos, toAdd)
         cursorPos += 1
         val live = tryComputeFormatted()
@@ -236,9 +243,7 @@ class CalculatorViewModel(
     }
 
     fun onTabLeave() {
-        if (expression.isNotEmpty() && !resultShown) {
-            tryComputeFormatted()?.let { saveHistory(expression, it) }
-        }
+        savePending()
     }
 
     fun onEquals() {
@@ -264,6 +269,15 @@ class CalculatorViewModel(
     }
 
     // MARK: — Helpers
+
+    /** Records an expression that was never committed with =, unless it is already the latest. */
+    private fun savePending() {
+        if (expression.isEmpty() || resultShown) return
+        val result = tryComputeFormatted() ?: return
+        val latest = _history.value.firstOrNull()
+        if (latest?.expression == expression && latest.result == result) return
+        saveHistory(expression, result)
+    }
 
     private fun saveHistory(expr: String, result: String) {
         val updated = listOf(CalculationEntity(expression = expr, result = result)) + _history.value

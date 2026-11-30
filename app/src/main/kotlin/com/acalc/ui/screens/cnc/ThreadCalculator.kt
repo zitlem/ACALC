@@ -66,7 +66,7 @@ private val UNF = listOf(
     InchThread("5/8-18",  18, "37/64", 0.5781),
     InchThread("3/4-16",  16, "11/16", 0.6875),
     InchThread("7/8-14",  14, "13/16", 0.8125),
-    InchThread("1\"-14",  14, "15/16", 0.9375),
+    InchThread("1\"-12",  12, "59/64", 0.9219),
 )
 
 private val METRIC_COARSE = listOf(
@@ -180,17 +180,17 @@ private fun ThreadCalculate(state: ThreadState, modifier: Modifier = Modifier) {
                 when (threadClass) {
                     "3" -> Triple(basicPD, basicPD - 0.75 * td2A, "3A")
                     "2" -> {
-                        val es = 0.225 * td2A
+                        val es = 0.3 * td2A
                         Triple(basicPD - es, basicPD - es - td2A, "2A")
                     }
                     else -> {
-                        val es = 0.225 * td2A
+                        val es = 0.3 * td2A
                         Triple(basicPD - es, basicPD - es - 1.5 * td2A, "1A")
                     }
                 }
             } else {
                 when (threadClass) {
-                    "3" -> Triple(basicPD + td2A,        basicPD, "3B")
+                    "3" -> Triple(basicPD + 0.975 * td2A, basicPD, "3B")
                     "2" -> Triple(basicPD + 1.3 * td2A,  basicPD, "2B")
                     else -> Triple(basicPD + 1.95 * td2A, basicPD, "1B")
                 }
@@ -218,13 +218,14 @@ private fun ThreadCalculate(state: ThreadState, modifier: Modifier = Modifier) {
             val basicPD  = d - 0.6495 * pitch
             val minorDia = d - 1.2990 * pitch
 
-            // Simplified ISO 965 6g / 6H approximation
-            val td = 0.026 * pitch.pow(0.667)
+            // ISO 965-1 formulae (mm). The standard tabulates rounded values per diameter
+            // range, so these can differ from the printed tables by a few microns.
+            val td2 = 0.090 * pitch.pow(0.4) * d.pow(0.1)          // grade 6, external
             val (maxPD, minPD, classLabel) = if (isExternal) {
-                val es = 0.017 * pitch.pow(0.667)
-                Triple(basicPD - es, basicPD - es - td, "6g")
+                val es = (15.0 + 11.0 * pitch) / 1000.0            // g allowance
+                Triple(basicPD - es, basicPD - es - td2, "6g")
             } else {
-                Triple(basicPD + td, basicPD, "6H")
+                Triple(basicPD + 1.32 * td2, basicPD, "6H")
             }
 
             val bestWire = 0.57735 * pitch

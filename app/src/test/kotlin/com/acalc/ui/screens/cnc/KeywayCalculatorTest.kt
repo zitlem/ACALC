@@ -61,11 +61,10 @@ class KeywayCalculatorTest {
     }
 
     @Test
-    fun `the table boundary is exclusive`() {
-        // 0.4375 is the upper bound of the first row, so it must fall into the second row (1/8)
+    fun `the table boundary is inclusive`() {
+        // ASME B17.1 ranges are "over X to Y incl.", so 7/16 still takes the 3/32 key
         compose.enterText("Shaft diameter", "0.4375")
-        compose.assertShows("0.1250")
-        compose.assertDoesNotShow("0.0938")
+        compose.assertShows("0.0938")
     }
 
     @Test

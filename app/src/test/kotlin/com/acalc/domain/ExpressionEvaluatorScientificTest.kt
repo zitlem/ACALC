@@ -57,10 +57,9 @@ class ExpressionEvaluatorScientificTest {
         assertEquals(0.25, evaluator.evaluate("2^-2")!!, delta)
     }
 
-    /** Documents a current limitation: `a^b^c` is not accepted (no chained exponent). */
     @Test
-    fun `chained exponent is unsupported and returns null`() {
-        assertNull(evaluator.evaluate("2^3^2"))
+    fun `chained exponent associates to the right`() {
+        assertEquals(512.0, evaluator.evaluate("2^3^2")!!, delta)
     }
 
     // --- Roots ---

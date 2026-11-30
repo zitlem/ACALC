@@ -26,6 +26,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.math.BigDecimal
+import java.math.MathContext
 import java.math.RoundingMode
 
 @Serializable
@@ -150,6 +151,8 @@ private fun defaultRowsFor(category: UnitCategory): List<ConverterRow> = when (c
     )
 }
 
+private val SMALL_VALUE = BigDecimal("0.0001")
+
 class ConverterViewModel(
     private val storage: ConverterStorage = NoOpConverterStorage
 ) : ViewModel() {
@@ -248,6 +251,8 @@ class ConverterViewModel(
     /** If the row at [rowIndex] has an unevaluated expression, resolves it to its numeric result in-place. */
     private fun commitExpression(rows: MutableList<ConverterRow>, rowIndex: Int) {
         val row = rows.getOrNull(rowIndex) ?: return
+        // A plain number stays exactly as typed ("1.50" is not an expression to resolve).
+        if (!isExpression(row.value)) return
         val evaluated = evaluator.evaluate(row.value) ?: return
         val displayValue = formatConverted(BigDecimal(evaluated.toString()))
         if (displayValue != row.value) {
@@ -342,8 +347,11 @@ class ConverterViewModel(
             return
         }
 
-        val evaluated = evaluator.evaluate(newValue) ?: run {
-            setState(state.copy(rows = rows))
+        val evaluated = evaluateSource(newValue) ?: run {
+            // Nothing to convert from ("-", "1/0"): blank the other rows rather than leave
+            // them showing the result of an earlier input.
+            val cleared = rows.mapIndexed { i, r -> if (i == activeIndex) r else r.copy(value = "") }
+            setState(state.copy(rows = cleared))
             return
         }
 
@@ -372,7 +380,7 @@ class ConverterViewModel(
         val sourceIndex = sourceRowIndex.takeIf { it in rows.indices } ?: return
         val sourceValue = rows[sourceIndex].value
         if (sourceValue.isEmpty()) return
-        val evaluated = evaluator.evaluate(sourceValue) ?: return
+        val evaluated = evaluateSource(sourceValue) ?: return
         recomputeFrom(_state.value, rows, sourceIndex, BigDecimal(evaluated.toString()))
     }
 
@@ -386,8 +394,7 @@ class ConverterViewModel(
     fun onFocusNextRow() {
         val s = _state.value
         if (s.rows.isEmpty()) return
-        val next = (s.activeRowIndex + 1) % s.rows.size
-        setState(s.copy(activeRowIndex = next))
+        onRowActivated((s.activeRowIndex + 1) % s.rows.size)
     }
 
     fun onExprCalcCommit(expression: String) {
@@ -426,7 +433,7 @@ class ConverterViewModel(
 
     fun getLiveResult(state: ConverterState): String? {
         val value = state.rows.getOrNull(state.activeRowIndex)?.value ?: return null
-        if (value.isEmpty()) return null
+        if (!isExpression(value)) return null
         val evaluated = evaluator.evaluate(value) ?: return null
         val result = formatConverted(BigDecimal(evaluated.toString()))
         return if (result == value) null else result
@@ -501,8 +508,23 @@ class ConverterViewModel(
         UnitCategory.DATA        -> engine.convert(value, DataUnit.entries[fromIndex], DataUnit.entries[toIndex])
     }
 
-    private fun formatConverted(value: BigDecimal): String =
-        value.setScale(10, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+    /** Ten decimal places, except for very small values, which keep 12 significant digits so
+     *  that e.g. millimetres shown in miles do not lose precision or collapse to zero. */
+    private fun formatConverted(value: BigDecimal): String {
+        val rounded = if (value.signum() != 0 && value.abs() < SMALL_VALUE) {
+            value.round(MathContext(12, RoundingMode.HALF_UP))
+        } else {
+            value.setScale(10, RoundingMode.HALF_UP)
+        }
+        return rounded.stripTrailingZeros().toPlainString()
+    }
+
+    /** True when [value] contains a binary operator, as opposed to being a (signed) number. */
+    private fun isExpression(value: String): Boolean = value.drop(1).any { it in "+-*/" }
+
+    /** Evaluates a row's text, ignoring a trailing operator that is still awaiting its operand. */
+    private fun evaluateSource(value: String): Double? =
+        evaluator.evaluate(value.trimEnd { it in "+-*/" })
 
     /** Returns the numeric token in [expr] that ends at [pos] (for decimal-guard). */
     private fun currentLastNumberBefore(expr: String, pos: Int): String {
