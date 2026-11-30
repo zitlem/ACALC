@@ -95,9 +95,19 @@ class CalculatorViewModel(
 
     /** Called by the UI when the user taps to reposition the cursor. */
     fun onCursorMoved(newPos: Int) {
-        cursorPos = newPos.coerceIn(0, expression.length)
+        val clamped = newPos.coerceIn(0, expression.length)
+        // Moving into a shown result means editing it, so the next digit must not replace it.
+        if (clamped != cursorPos) resultShown = false
+        cursorPos = clamped
         // Only update cursorPos in state — no expression/result change.
         _state.value = _state.value.copy(cursorPos = cursorPos)
+    }
+
+    /** Nudges the cursor by [delta] characters — the ◀ ▶ keys. */
+    fun onCursorStep(delta: Int) {
+        // Right after =, the cursor sits at the end; any arrow press signals an edit.
+        resultShown = false
+        onCursorMoved(cursorPos + delta)
     }
 
     // MARK: — Input handlers

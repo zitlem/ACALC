@@ -248,6 +248,13 @@ class ConverterViewModel(
         setState(state.copy(rows = rows, activeRowIndex = rowIndex))
     }
 
+    /** Nudges the active row's cursor by [delta] characters — the numpad's ◀ ▶ keys. */
+    fun onCursorStep(delta: Int) {
+        val state = _state.value
+        val row = state.rows.getOrNull(state.activeRowIndex) ?: return
+        onCursorMoved(state.activeRowIndex, row.cursorPos + delta)
+    }
+
     /** If the row at [rowIndex] has an unevaluated expression, resolves it to its numeric result in-place. */
     private fun commitExpression(rows: MutableList<ConverterRow>, rowIndex: Int) {
         val row = rows.getOrNull(rowIndex) ?: return

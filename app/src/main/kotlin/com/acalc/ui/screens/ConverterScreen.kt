@@ -3,6 +3,7 @@ package com.acalc.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -148,6 +149,7 @@ fun ConverterScreen(modifier: Modifier = Modifier) {
                     onKey = vm::onNumpadKey,
                     onEnter = vm::onEnter,
                     onFocusNext = vm::onFocusNextRow,
+                    onCursorStep = vm::onCursorStep,
                     fillHeight = true,
                     modifier = Modifier.weight(1f).fillMaxHeight()
                 )
@@ -186,6 +188,7 @@ fun ConverterScreen(modifier: Modifier = Modifier) {
                 onKey = vm::onNumpadKey,
                 onEnter = vm::onEnter,
                 onFocusNext = vm::onFocusNextRow,
+                onCursorStep = vm::onCursorStep,
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -264,8 +267,8 @@ private fun ConverterRowItem(
                     contentAlignment = Alignment.CenterEnd
                 ) {
                     // Mode 1 — full:          ≥ 52dp  → 2 lines, full-size text
-                    // Mode 2 — scaled 2-line: ≥ 34dp  → 2 lines, smaller text
-                    // Mode 3 — single line:   < 34dp  → 1 line, smallest text
+                    // Mode 2 — scaled 2-line: ≥ 40dp  → 2 lines, smaller text
+                    // Mode 3 — single line:   < 40dp  → 1 line, smallest text
                     when {
                         maxHeight >= 52.dp -> {
                             Column(
@@ -276,7 +279,7 @@ private fun ConverterRowItem(
                                     value = value,
                                     cursorPos = cursorPos,
                                     isActive = isActive,
-                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    textStyle = MaterialTheme.typography.titleLarge.copy(
                                         textAlign = TextAlign.End,
                                         color = MaterialTheme.colorScheme.onSurface
                                     ),
@@ -286,7 +289,7 @@ private fun ConverterRowItem(
                                 )
                                 Text(
                                     text = "= $liveResult",
-                                    style = MaterialTheme.typography.titleLarge,
+                                    style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -295,7 +298,7 @@ private fun ConverterRowItem(
                                 )
                             }
                         }
-                        maxHeight >= 34.dp -> {
+                        maxHeight >= 40.dp -> {
                             Column(
                                 horizontalAlignment = Alignment.End,
                                 modifier = Modifier.fillMaxWidth()
@@ -304,7 +307,7 @@ private fun ConverterRowItem(
                                     value = value,
                                     cursorPos = cursorPos,
                                     isActive = isActive,
-                                    textStyle = MaterialTheme.typography.labelSmall.copy(
+                                    textStyle = MaterialTheme.typography.titleMedium.copy(
                                         textAlign = TextAlign.End,
                                         color = MaterialTheme.colorScheme.onSurface
                                     ),
@@ -314,7 +317,7 @@ private fun ConverterRowItem(
                                 )
                                 Text(
                                     text = "= $liveResult",
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -332,7 +335,7 @@ private fun ConverterRowItem(
                                     value = value,
                                     cursorPos = cursorPos,
                                     isActive = isActive,
-                                    textStyle = MaterialTheme.typography.labelSmall.copy(
+                                    textStyle = MaterialTheme.typography.titleMedium.copy(
                                         textAlign = TextAlign.End,
                                         color = MaterialTheme.colorScheme.onSurface
                                     ),
@@ -358,7 +361,9 @@ private fun ConverterRowItem(
                     value = value,
                     cursorPos = cursorPos,
                     isActive = isActive,
-                    textStyle = MaterialTheme.typography.titleLarge.copy(
+                    textStyle = (if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE)
+                        MaterialTheme.typography.titleLarge
+                    else MaterialTheme.typography.headlineMedium).copy(
                         textAlign = TextAlign.End,
                         color = if (value.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
                                 else MaterialTheme.colorScheme.onSurface
@@ -443,6 +448,7 @@ private fun ConverterNumpad(
     onKey: (String) -> Unit,
     onEnter: () -> Unit,
     onFocusNext: () -> Unit,
+    onCursorStep: (Int) -> Unit,
     fillHeight: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -450,6 +456,11 @@ private fun ConverterNumpad(
 
     Column(modifier = modifier.padding(4.dp)) {
         val rowMod = if (fillHeight) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth()
+        // Cursor keys
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            CursorButton(forward = false, onClick = { onCursorStep(-1) }, modifier = Modifier.padding(horizontal = 6.dp))
+            CursorButton(forward = true, onClick = { onCursorStep(1) }, modifier = Modifier.padding(horizontal = 6.dp))
+        }
         // Row 1: C  ⌫  ±  ÷
         Row(rowMod) {
             NumpadAction("C",  shape, { onKey("C") },  Modifier.weight(1f))

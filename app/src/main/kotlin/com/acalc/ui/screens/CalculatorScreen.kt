@@ -38,6 +38,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -76,6 +78,7 @@ fun CalculatorScreen(modifier: Modifier = Modifier) {
         onPercent = vm::onPercent,
         onEquals = vm::onEquals,
         onCursorMoved = vm::onCursorMoved,
+        onCursorStep = vm::onCursorStep,
         onShowHistory = { showHistory = true },
         modifier = modifier
     )
@@ -102,6 +105,7 @@ private fun CalculatorContent(
     onPercent: () -> Unit,
     onEquals: () -> Unit,
     onCursorMoved: (Int) -> Unit,
+    onCursorStep: (Int) -> Unit,
     onShowHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -127,6 +131,7 @@ private fun CalculatorContent(
                 onPercent = onPercent,
                 onEquals = onEquals,
                 onShowHistory = onShowHistory,
+                onCursorStep = onCursorStep,
                 fillHeight = true,
                 modifier = Modifier.weight(1f).fillMaxHeight()
             )
@@ -152,6 +157,7 @@ private fun CalculatorContent(
                 onPercent = onPercent,
                 onEquals = onEquals,
                 onShowHistory = onShowHistory,
+                onCursorStep = onCursorStep,
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -168,7 +174,7 @@ private fun DisplayArea(
     modifier: Modifier = Modifier
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
-    val textStyle = MaterialTheme.typography.headlineMedium.copy(
+    val textStyle = MaterialTheme.typography.displaySmall.copy(
         textAlign = TextAlign.End,
         color = MaterialTheme.colorScheme.onSurface
     )
@@ -193,6 +199,11 @@ private fun DisplayArea(
         LaunchedEffect(interactionSource) {
             interactionSource.interactions.collect { keyboardController?.hide() }
         }
+        val focusRequester = remember { FocusRequester() }
+        LaunchedEffect(Unit) {
+            runCatching { focusRequester.requestFocus() }
+            keyboardController?.hide()
+        }
         BasicTextField(
             value = tfv,
             onValueChange = { newTfv ->
@@ -208,11 +219,12 @@ private fun DisplayArea(
             interactionSource = interactionSource,
             modifier = Modifier
                 .fillMaxWidth()
+                .focusRequester(focusRequester)
         )
 
         Text(
             text = result,
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.End,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -235,6 +247,7 @@ private fun ButtonGrid(
     onPercent: () -> Unit,
     onEquals: () -> Unit,
     onShowHistory: () -> Unit,
+    onCursorStep: (Int) -> Unit,
     fillHeight: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -260,6 +273,10 @@ private fun ButtonGrid(
             verticalAlignment = Alignment.CenterVertically
         ) {
             StripBtn(label = "•••", onClick = { showAdvancedMenu = true })
+            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                CursorButton(forward = false, onClick = { onCursorStep(-1) })
+                CursorButton(forward = true, onClick = { onCursorStep(1) })
+            }
             BackspaceStripBtn(onClick = onBackspace)
         }
 
@@ -554,6 +571,7 @@ private fun CalculatorContentPreview() {
             onPercent = {},
             onEquals = {},
             onCursorMoved = {},
+            onCursorStep = {},
             onShowHistory = {}
         )
     }
